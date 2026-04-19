@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | MGS Jewellery CMS</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="global.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { padding: 0; min-height: 100vh; display: flex; background: var(--black); }
+
+    /* SIDEBAR */
+    #admin-sidebar {
+      width: 240px;
+      min-height: 100vh;
+      background: var(--charcoal);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      left: 0; top: 0; bottom: 0;
+      z-index: 100;
+      flex-shrink: 0;
+    }
+    .admin-brand {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .admin-brand .logo { font-family: var(--font-serif); font-size: 1.2rem; background: var(--gold-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .admin-brand .sub { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.2em; color: var(--gray); text-transform: uppercase; margin-top: 0.2rem; }
+    .admin-nav { padding: 1rem 0; flex: 1; overflow-y: auto; }
+    .admin-nav-section { margin-bottom: 0.5rem; }
+    .admin-nav-section-label { font-family: var(--font-mono); font-size: 0.55rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--text-muted); padding: 0.8rem 1.5rem 0.3rem; }
+    .admin-nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      padding: 0.7rem 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      color: var(--white-dim);
+      cursor: pointer;
+      transition: var(--transition);
+      border-left: 2px solid transparent;
+    }
+    .admin-nav-item:hover, .admin-nav-item.active {
+      color: var(--gold);
+      background: rgba(212,175,55,0.06);
+      border-left-color: var(--gold);
+    }
+    .admin-nav-icon { font-size: 0.9rem; width: 18px; text-align: center; }
+    .admin-nav-badge {
+      margin-left: auto;
+      background: var(--gold);
+      color: var(--black);
+      font-size: 0.55rem;
+      font-weight: 700;
+      padding: 0.15rem 0.4rem;
+      border-radius: 0;
+    }
+    .admin-sidebar-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); }
+    .admin-user { display: flex; align-items: center; gap: 0.8rem; }
+    .admin-avatar { width: 30px; height: 30px; background: var(--gold-gradient); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 0.7rem; color: var(--black); font-weight: 700; }
+    .admin-user-info .name { font-family: var(--font-mono); font-size: 0.72rem; color: var(--white); }
+    .admin-user-info .role { font-family: var(--font-mono); font-size: 0.6rem; color: var(--gray); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    /* MAIN CONTENT */
+    #admin-main {
+      margin-left: 240px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .admin-topbar {
+      position: sticky;
+      top: 0;
+      background: rgba(5,5,5,0.9);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 50;
+    }
+    .admin-topbar-title { font-family: var(--font-mono); font-size: 0.85rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--white); }
+    .admin-topbar-actions { display: flex; gap: 0.8rem; align-items: center; }
+    .admin-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+    .admin-live-label { font-family: var(--font-mono); font-size: 0.65rem; color: var(--success); letter-spacing: 0.1em; }
+
+    /* PANELS */
+    .admin-panel { display: none; padding: 2rem; }
+    .admin-panel.active { display: block; }
+
+    /* STATS CARDS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--charcoal);
+      border: 1px solid var(--border);
+      padding: 1.5rem;
+      transition: var(--transition);
+    }
+    .stat-card:hover { border-color: var(--border-bright); box-shadow: var(--glow); }
+    .stat-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+    .stat-card-icon { font-size: 1.2rem; color: var(--gold); }
+    .stat-card-change { font-family: var(--font-mono); font-size: 0.65rem; }
+    .stat-card-change.up { color: var(--success); }
+    .stat-card-change.down { color: #E74C3C; }
+    .stat-card-value { font-family: var(--font-serif); font-size: 2rem; background: var(--gold-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .stat-card-label { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gray); margin-top: 0.3rem; }
+
+    /* TABLES */
+    .admin-table-card {
+      background: var(--charcoal);
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      overflow: hidden;
+    }
+    .admin-table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(212,175,55,0.04);
+    }
+    .admin-table-title { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold); }
+    .admin-table-actions { display: flex; gap: 0.5rem; }
+    .admin-table-wrap { overflow-x: auto; }
+    table.admin-table { width: 100%; border-collapse: collapse; }
+    .admin-table th { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray); padding: 0.8rem 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+    .admin-table td { padding: 0.8rem 1rem; font-size: 0.82rem; border-bottom: 1px solid rgba(212,175,55,0.04); color: var(--white-dim); }
+    .admin-table tr:last-child td { border-bottom: none; }
+    .admin-table tr:hover td { background: rgba(212,175,55,0.03); }
+    .td-gold { color: var(--gold-bright); font-family: var(--font-serif); }
+    .td-badge { padding: 0.2rem 0.6rem; font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .td-badge.huid { border: 1px solid var(--gold-dim); color: var(--gold); background: rgba(212,175,55,0.05); }
+    .td-badge.bis { border: 1px solid #3498db; color: #3498db; background: rgba(52,152,219,0.05); }
+    .td-badge.active { border: 1px solid var(--success); color: var(--success); background: rgba(46,204,113,0.05); }
+    .td-badge.pending { border: 1px solid #f39c12; color: #f39c12; background: rgba(243,156,18,0.05); }
+
+    /* FORMS — Product/Offer Upload */
+    .admin-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .admin-form-full { grid-column: span 2; }
+    .admin-form-group { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+    .admin-form-group label { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray); }
+    .admin-form-group input, .admin-form-group select, .admin-form-group textarea {
+      background: var(--charcoal-light);
+      border: 1px solid var(--border);
+      color: var(--white);
+      padding: 0.7rem 0.9rem;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      outline: none;
+      transition: var(--transition);
+      resize: none;
+    }
+    .admin-form-group input:focus, .admin-form-group select:focus, .admin-form-group textarea:focus { border-color: var(--gold); }
+    .admin-form-group select option { background: var(--charcoal); color: var(--white); }
+    .upload-area {
+      border: 2px dashed var(--border-bright);
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .upload-area:hover { border-color: var(--gold); background: rgba(212,175,55,0.03); }
+    .upload-area .up-icon { font-size: 2rem; color: var(--gold-dim); margin-bottom: 0.5rem; }
+    .upload-area p { font-family: var(--font-mono); font-size: 0.7rem; color: var(--gray); }
+
+    /* GOLD RATE PANEL */
+    .rate-control-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .rate-control-card {
+      background: var(--charcoal-light);
+      border: 1px solid var(--border);
+      padding: 1.5rem;
+    }
+    .rcc-label { font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray); margin-bottom: 0.5rem; }
+    .rcc-current { font-family: var(--font-serif); font-size: 1.8rem; background: var(--gold-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .rcc-input-row { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
+    .rcc-input-row input { flex: 1; background: var(--charcoal); border: 1px solid var(--border); color: var(--white); padding: 0.5rem 0.7rem; font-size: 0.85rem; outline: none; font-family: var(--font-sans); }
+    .rcc-input-row input:focus { border-color: var(--gold); }
+    .rcc-update-btn { padding: 0.5rem 0.8rem; background: var(--gold); color: var(--black); font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.1em; cursor: pointer; border: none; font-weight: 600; }
+
+    /* Leads Panel */
+    .lead-tag { font-family: var(--font-mono); font-size: 0.65rem; color: var(--gold-dim); }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      #admin-sidebar { width: 200px; }
+      #admin-main { margin-left: 200px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      #admin-sidebar { transform: translateX(-100%); transition: transform 0.3s ease; }
+      #admin-sidebar.open { transform: translateX(0); }
+      #admin-main { margin-left: 0; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .rate-control-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ADMIN SIDEBAR -->
+<aside id="admin-sidebar">
+  <div class="admin-brand">
+    <div class="logo">MGS JEWELLERY</div>
+    <div class="sub">Admin Dashboard</div>
+  </div>
+  <nav class="admin-nav">
+    <div class="admin-nav-section">
+      <div class="admin-nav-section-label">Overview</div>
+      <div class="admin-nav-item active" data-panel="dashboard"><span class="admin-nav-icon">◈</span>Dashboard</div>
+    </div>
+    <div class="admin-nav-section">
+      <div class="admin-nav-section-label">Content Management</div>
+      <div class="admin-nav-item" data-panel="products"><span class="admin-nav-icon">◆</span>Products</div>
+      <div class="admin-nav-item" data-panel="offers"><span class="admin-nav-icon">★</span>Festival Offers</div>
+      <div class="admin-nav-item" data-panel="posters"><span class="admin-nav-icon">⬛</span>Festive Posters</div>
+    </div>
+    <div class="admin-nav-section">
+      <div class="admin-nav-section-label">Business Data</div>
+      <div class="admin-nav-item" data-panel="leads"><span class="admin-nav-icon">✉</span>Leads <span class="admin-nav-badge">7</span></div>
+      <div class="admin-nav-item" data-panel="rates"><span class="admin-nav-icon">⚖</span>Gold Rates</div>
+    </div>
+    <div class="admin-nav-section">
+      <div class="admin-nav-section-label">System</div>
+      <div class="admin-nav-item" onclick="window.open('index.html','_blank')"><span class="admin-nav-icon">↗</span>View Live Site</div>
+    </div>
+  </nav>
+  <div class="admin-sidebar-footer">
+    <div class="admin-user">
+      <div class="admin-avatar">MG</div>
+      <div class="admin-user-info">
+        <div class="name">MGS Admin</div>
+        <div class="role">Senior Staff</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ADMIN MAIN -->
+<main id="admin-main">
+  <div class="admin-topbar">
+    <span class="admin-topbar-title" id="panel-title">Dashboard Overview</span>
+    <div class="admin-topbar-actions">
+      <div class="admin-status-dot"></div>
+      <span class="admin-live-label">LIVE SITE ACTIVE</span>
+      <a href="index.html" target="_blank" class="btn btn-outline" style="padding:0.4rem 1rem;font-size:0.65rem">View Site ↗</a>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD PANEL ===== -->
+  <div class="admin-panel active" id="panel-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-card-icon">✉</span>
+          <span class="stat-card-change up">▲ 23%</span>
+        </div>
+        <div class="stat-card-value">47</div>
+        <div class="stat-card-label">WhatsApp Inquiries This Month</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-card-icon">◆</span>
+          <span class="stat-card-change up">▲ 12%</span>
+        </div>
+        <div class="stat-card-value">8</div>
+        <div class="stat-card-label">Active Products Listed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-card-icon">★</span>
+          <span class="stat-card-change up">▲ 5%</span>
+        </div>
+        <div class="stat-card-value">3</div>
+        <div class="stat-card-label">Active Festival Offers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-top">
+          <span class="stat-card-icon">⚖</span>
+          <span class="stat-card-change up">▲ 0.4%</span>
+        </div>
+        <div class="stat-card-value" style="font-size:1.5rem">₹6,842</div>
+        <div class="stat-card-label">22K Gold Rate Today (per gram)</div>
+      </div>
+    </div>
+
+    <div class="admin-table-card">
+      <div class="admin-table-header">
+        <span class="admin-table-title">Recent WhatsApp Leads</span>
+        <div class="admin-table-actions">
+          <button class="btn btn-outline" style="padding:0.4rem 0.8rem;font-size:0.65rem" onclick="showPanel('leads')">View All</button>
+        </div>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>Name</th><th>Phone</th><th>Interest</th><th>Source</th><th>Date</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Kavitha R.</td><td>+91 98765 00001</td><td>Bridal Necklace Set</td><td>Hero Banner</td><td>Apr 19, 2024</td><td><span class="td-badge pending">New</span></td></tr>
+            <tr><td>Suresh M.</td><td>+91 98765 00002</td><td>22k Gold Chain</td><td>Product Card</td><td>Apr 18, 2024</td><td><span class="td-badge active">Followed Up</span></td></tr>
+            <tr><td>Lakshmi D.</td><td>+91 98765 00003</td><td>Custom Mangalsutra</td><td>Bespoke Form</td><td>Apr 17, 2024</td><td><span class="td-badge active">Converted</span></td></tr>
+            <tr><td>Ramesh P.</td><td>+91 98765 00004</td><td>Diwali Offer Inquiry</td><td>Offers Page</td><td>Apr 16, 2024</td><td><span class="td-badge pending">Pending</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-table-card">
+      <div class="admin-table-header">
+        <span class="admin-table-title">Conversion Funnel — This Month</span>
+      </div>
+      <div style="padding:1.5rem">
+        <div style="display:flex;flex-direction:column;gap:0.8rem" id="funnel-chart">
+          <!-- Injected by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PRODUCTS PANEL ===== -->
+  <div class="admin-panel" id="panel-products">
+    <div class="admin-table-card">
+      <div class="admin-table-header">
+        <span class="admin-table-title">Product Catalog</span>
+        <div class="admin-table-actions">
+          <button class="btn btn-gold" style="padding:0.5rem 1rem;font-size:0.7rem" id="add-product-btn" onclick="document.getElementById('product-upload-form').scrollIntoView({behavior:'smooth'})">+ Add Product</button>
+        </div>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table" id="products-table">
+          <thead>
+            <tr><th>Image</th><th>Name</th><th>Category</th><th>Weight</th><th>Purity</th><th>Hallmark</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="products-tbody">
+            <!-- Injected by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-table-card" id="product-upload-form">
+      <div class="admin-table-header"><span class="admin-table-title">Upload New Product</span></div>
+      <div style="padding:1.5rem">
+        <div class="admin-form-grid">
+          <div class="admin-form-group">
+            <label>Product Name *</label>
+            <input type="text" id="ap-name" placeholder="e.g. Temple Kasumalai Set">
+          </div>
+          <div class="admin-form-group">
+            <label>Category *</label>
+            <select id="ap-category">
+              <option>Necklaces & Sets</option>
+              <option>Bangles</option>
+              <option>Earrings</option>
+              <option>Rings</option>
+              <option>Chains</option>
+              <option>Mangalsutra</option>
+              <option>Pendants</option>
+            </select>
+          </div>
+          <div class="admin-form-group">
+            <label>Weight (grams) *</label>
+            <input type="number" id="ap-weight" placeholder="e.g. 24.5" step="0.1">
+          </div>
+          <div class="admin-form-group">
+            <label>Purity *</label>
+            <select id="ap-purity">
+              <option>22K Gold</option>
+              <option>24K Gold</option>
+              <option>18K Gold</option>
+              <option>18K Gold + Diamond</option>
+              <option>Silver 925</option>
+            </select>
+          </div>
+          <div class="admin-form-group">
+            <label>Hallmark Type *</label>
+            <select id="ap-hallmark">
+              <option value="HUID">HUID Hallmark</option>
+              <option value="BIS">BIS 916 Hallmark</option>
+            </select>
+          </div>
+          <div class="admin-form-group">
+            <label>Making Charge Type</label>
+            <select id="ap-making-type">
+              <option>Per Gram</option>
+              <option>Per Piece</option>
+              <option>Percentage</option>
+            </select>
+          </div>
+          <div class="admin-form-group admin-form-full">
+            <label>Short Description</label>
+            <textarea id="ap-desc" rows="2" placeholder="Brief description of design, occasion, features..."></textarea>
+          </div>
+          <div class="admin-form-group admin-form-full">
+            <label>Product Image</label>
+            <div class="upload-area" id="upload-area" onclick="document.getElementById('ap-image').click()">
+              <div class="up-icon">⬛</div>
+              <p>Click to upload high-quality product photo<br><span style="color:var(--gold)">JPG, PNG — Minimum 800×800px recommended</span></p>
+              <input type="file" id="ap-image" accept="image/*" style="display:none" onchange="handleProductImageUpload(this)">
+            </div>
+          </div>
+          <div class="admin-form-full">
+            <button class="btn btn-gold" onclick="addProductToTable()" id="save-product-btn" style="padding:0.8rem 2rem">✦ Save Product to Catalog</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FESTIVAL OFFERS PANEL ===== -->
+  <div class="admin-panel" id="panel-offers">
+    <div class="admin-table-card">
+      <div class="admin-table-header">
+        <span class="admin-table-title">Festival Offers Management</span>
+        <button class="btn btn-gold" style="padding:0.5rem 1rem;font-size:0.7rem" onclick="document.getElementById('add-offer-form').scrollIntoView({behavior:'smooth'})">+ New Offer</button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>Offer Name</th><th>Festival</th><th>Wastage %</th><th>Making Disc</th><th>Old Gold Bonus</th><th>Start</th><th>End</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="td-gold">Shubh Diwali Special</td><td>Diwali</td>
+              <td>7.99%</td><td>100% OFF</td><td>+₹200/g</td>
+              <td>Apr 19</td><td>May 1</td>
+              <td><span class="td-badge active">Active</span></td>
+            </tr>
+            <tr>
+              <td class="td-gold">Akshaya Tritiya</td><td>Akshaya Tritiya</td>
+              <td>7.99%</td><td>50% OFF</td><td>+₹100/g</td>
+              <td>Apr 30</td><td>May 2</td>
+              <td><span class="td-badge pending">Upcoming</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-table-card" id="add-offer-form">
+      <div class="admin-table-header"><span class="admin-table-title">Schedule New Festival Offer</span></div>
+      <div style="padding:1.5rem">
+        <div class="admin-form-grid">
+          <div class="admin-form-group"><label>Festival Name</label><input type="text" id="off-name" placeholder="e.g. Diwali 2024"></div>
+          <div class="admin-form-group"><label>Festival Type</label>
+            <select id="off-type">
+              <option>Diwali</option><option>Akshaya Tritiya</option><option>Dhanteras</option>
+              <option>Navratri</option><option>Wedding Season</option><option>New Year</option><option>Custom</option>
+            </select>
+          </div>
+          <div class="admin-form-group"><label>Wastage % Offered</label><input type="number" id="off-wastage" value="7.99" step="0.01" min="0" max="30"></div>
+          <div class="admin-form-group"><label>Making Charge Discount %</label><input type="number" id="off-making-disc" value="100" step="5" min="0" max="100"></div>
+          <div class="admin-form-group"><label>Old Gold Bonus (₹/g)</label><input type="number" id="off-og-bonus" value="200" step="50" min="0"></div>
+          <div class="admin-form-group"><label>Diamond Discount %</label><input type="number" id="off-diamond" value="10" step="5" min="0" max="50"></div>
+          <div class="admin-form-group"><label>Offer Start Date</label><input type="date" id="off-start"></div>
+          <div class="admin-form-group"><label>Offer End Date</label><input type="date" id="off-end"></div>
+          <div class="admin-form-group admin-form-full"><label>Offer Description</label><textarea id="off-desc" rows="2" placeholder="What this offer means for customers..."></textarea></div>
+          <div class="admin-form-full">
+            <button class="btn btn-gold" onclick="saveOffer()" id="save-offer-btn" style="padding:0.8rem 2rem">✦ Schedule This Offer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FESTIVE POSTERS PANEL ===== -->
+  <div class="admin-panel" id="panel-posters">
+    <div class="admin-table-card">
+      <div class="admin-table-header">
+        <span class="admin-table-title">Festive Poster Gallery</span>
+        <button class="btn btn-gold" style="padding:0.5rem 1rem;font-size:0.7rem" onclick="document.getElementById('poster-upload').scrollIntoView()">+ Upload Poster</button>
+      </div>
+      <div style="padding:1.5rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1rem">
+        <div style="position:relative;border:1px solid var(--border-bright);overflow:hidden">
+          <img src="assets/diwali_poster.png" style="width:100%;aspect-ratio:1/1;object-fit:cover" alt="Diwali Poster">
+          <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(5,5,5,0.9);border-top:1px solid var(--border);padding:0.6rem;font-family:var(--font-mono);font-size:0.6rem;display:flex;justify-content:space-between">
+            <span style="color:var(--gold)">Diwali 2024</span>
+            <span style="color:var(--success)">● Active</span>
+          </div>
+        </div>
+        <div style="border:2px dashed var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1/1;cursor:pointer;gap:0.5rem;padding:1rem" onclick="document.getElementById('poster-file').click()">
+          <span style="font-size:2rem;color:var(--gold-dim)">+</span>
+          <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--gray);text-align:center">Upload Poster<br>JPG or PNG</span>
+          <input type="file" id="poster-file" style="display:none" accept="image/*" onchange="handlePosterUpload(this)">
+        </div>
+      </div>
+    </div>
+    <div id="poster-upload" style="padding:1rem 0">
+      <div class="admin-table-card">
+        <div class="admin-table-header"><span class="admin-table-title">Upload a New Festive Poster</span></div>
+        <div style="padding:1.5rem">
+          <p style="color:var(--white-dim);font-size:0.85rem;margin-bottom:1.5rem">Upload your custom-designed festive poster. It will appear in the Festival Offers page and homepage. <strong style="color:var(--gold)">Mandatory elements:</strong> MGS Logo, Festival Name, and clear offer boxes (Wastage %, Making Charges, Old Gold Rate).</p>
+          <div class="upload-area" onclick="document.getElementById('poster-file2').click()">
+            <div class="up-icon">★</div>
+            <p>Drop festive poster here or click to upload<br><span style="color:var(--gold)">Recommended: 1080×1080px (Instagram square)</span></p>
+            <input type="file" id="poster-file2" style="display:none" accept="image/*" onchange="handlePosterUpload(this)">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LEADS PANEL ===== -->
+  <div class="admin-panel" id="panel-leads">
+    <div class="admin-table-card">
+      <div class="admin-table-header">
+        <span class="admin-table-title">All WhatsApp Leads & Inquiries</span>
+        <button class="btn btn-outline" style="padding:0.4rem 0.8rem;font-size:0.65rem" onclick="exportLeadsCSV()">Export CSV ↓</button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr><th>#</th><th>Name</th><th>Phone</th><th>Interest</th><th>Source</th><th>Date</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>001</td><td>Kavitha R.</td><td>+91 98765 00001</td><td>Bridal Necklace Set</td><td>Hero Banner</td><td>Apr 19</td><td><span class="td-badge pending">New</span></td><td><a href="https://wa.me/919876500001" target="_blank" class="btn btn-whatsapp" style="font-size:0.6rem;padding:0.3rem 0.6rem">Reply ▸</a></td></tr>
+            <tr><td>002</td><td>Suresh M.</td><td>+91 98765 00002</td><td>22k Gold Chain · 15.2g</td><td>Product Card</td><td>Apr 18</td><td><span class="td-badge active">Followed Up</span></td><td><a href="https://wa.me/919876500002" target="_blank" class="btn btn-whatsapp" style="font-size:0.6rem;padding:0.3rem 0.6rem">Reply ▸</a></td></tr>
+            <tr><td>003</td><td>Lakshmi D.</td><td>+91 98765 00003</td><td>Custom Mangalsutra</td><td>Bespoke Form</td><td>Apr 17</td><td><span class="td-badge active" style="border-color:var(--success);color:var(--success)">Converted ✓</span></td><td><a href="https://wa.me/919876500003" target="_blank" class="btn btn-whatsapp" style="font-size:0.6rem;padding:0.3rem 0.6rem">View ▸</a></td></tr>
+            <tr><td>004</td><td>Ramesh P.</td><td>+91 98765 00004</td><td>Diwali Offer</td><td>Offers Page</td><td>Apr 16</td><td><span class="td-badge pending">Pending</span></td><td><a href="https://wa.me/919876500004" target="_blank" class="btn btn-whatsapp" style="font-size:0.6rem;padding:0.3rem 0.6rem">Reply ▸</a></td></tr>
+            <tr><td>005</td><td>Anitha K.</td><td>+91 98765 00005</td><td>VIP Offers List</td><td>List Builder Form</td><td>Apr 15</td><td><span class="td-badge active">Subscribed</span></td><td><a href="https://wa.me/919876500005" target="_blank" class="btn btn-whatsapp" style="font-size:0.6rem;padding:0.3rem 0.6rem">Message ▸</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GOLD RATES PANEL ===== -->
+  <div class="admin-panel" id="panel-rates">
+    <div class="admin-table-card">
+      <div class="admin-table-header">
+        <span class="admin-table-title">Live Gold Rate Management</span>
+        <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--success)">● Auto-synced every 5 min</span>
+      </div>
+      <div style="padding:1.5rem">
+        <p style="color:var(--white-dim);font-size:0.85rem;margin-bottom:1.5rem">Update the gold rates displayed on the website ticker and calculator. You can also set MGS-specific rates for wastage and making charges which are the key competitive differentiators.</p>
+        <div class="rate-control-grid">
+          <div class="rate-control-card">
+            <div class="rcc-label">22K Gold Rate (per gram)</div>
+            <div class="rcc-current" id="display-rate-22">₹684.20</div>
+            <div class="rcc-input-row">
+              <input type="number" id="input-rate-22" placeholder="e.g. 684.20" step="0.1">
+              <button class="rcc-update-btn" onclick="updateRate('22')">UPDATE</button>
+            </div>
+          </div>
+          <div class="rate-control-card">
+            <div class="rcc-label">24K Gold Rate (per gram)</div>
+            <div class="rcc-current" id="display-rate-24">₹749.00</div>
+            <div class="rcc-input-row">
+              <input type="number" id="input-rate-24" placeholder="e.g. 749.00" step="0.1">
+              <button class="rcc-update-btn" onclick="updateRate('24')">UPDATE</button>
+            </div>
+          </div>
+          <div class="rate-control-card">
+            <div class="rcc-label">MGS Wastage % (Competitive Advantage)</div>
+            <div class="rcc-current" style="font-size:2rem">7.99%</div>
+            <div class="rcc-input-row">
+              <input type="number" id="input-wastage" value="7.99" step="0.01" placeholder="e.g. 7.99">
+              <button class="rcc-update-btn" onclick="updateWastage()">UPDATE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ─── PANEL NAVIGATION ───
+const navItems = document.querySelectorAll('.admin-nav-item[data-panel]');
+navItems.forEach(item => {
+  item.addEventListener('click', () => {
+    navItems.forEach(n => n.classList.remove('active'));
+    item.classList.add('active');
+    showPanel(item.dataset.panel);
+  });
+});
+function showPanel(panelId) {
+  document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + panelId)?.classList.add('active');
+  const titles = { dashboard: 'Dashboard Overview', products: 'Product Catalog', offers: 'Festival Offers', posters: 'Festive Posters', leads: 'Leads & Inquiries', rates: 'Gold Rate Management' };
+  document.getElementById('panel-title').textContent = titles[panelId] || panelId;
+}
+
+// ─── CONVERSION FUNNEL ───
+const funnelData = [
+  { label: 'Website Visits', value: 1240, color: 'var(--gold-dim)', pct: 100 },
+  { label: 'Product Page Views', value: 820, color: 'var(--gold)', pct: 66 },
+  { label: 'WhatsApp Inquiries', value: 47, color: '#3498db', pct: 38 },
+  { label: 'Virtual Consultations', value: 18, color: '#27ae60', pct: 15 },
+  { label: 'Conversions (In-Store)', value: 11, color: 'var(--success)', pct: 9 },
+];
+const funnelEl = document.getElementById('funnel-chart');
+if (funnelEl) {
+  funnelEl.innerHTML = funnelData.map(f => `
+    <div style="display:flex;align-items:center;gap:1rem">
+      <div style="width:160px;font-family:var(--font-mono);font-size:0.68rem;color:var(--gray);letter-spacing:0.05em;flex-shrink:0">${f.label}</div>
+      <div style="flex:1;height:28px;background:var(--charcoal-light);position:relative;overflow:hidden">
+        <div style="position:absolute;inset:0;width:${f.pct}%;background:${f.color};opacity:0.8;transition:width 1s ease"></div>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;padding:0 0.8rem;justify-content:space-between">
+          <span style="font-family:var(--font-mono);font-size:0.65rem;color:var(--white);font-weight:600">${f.value.toLocaleString()}</span>
+          <span style="font-family:var(--font-mono);font-size:0.6rem;color:var(--white-dim)">${f.pct}%</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ─── PRODUCT TABLE ───
+const productData = [
+  { name: 'Temple Kasumalai Set', cat: 'Necklaces', weight: '48.5g', purity: '22K', hallmark: 'HUID', status: 'Active' },
+  { name: 'Heritage Antique Bangles', cat: 'Bangles', weight: '38.2g', purity: '22K', hallmark: 'HUID', status: 'Active' },
+  { name: 'Diamond Drop Earrings', cat: 'Earrings', weight: '6.4g', purity: '18K+D', hallmark: 'BIS', status: 'Active' },
+  { name: 'Bridal Mangalsutra', cat: 'Necklaces', weight: '22.8g', purity: '22K', hallmark: 'BIS', status: 'Active' },
+  { name: 'Temple Design Bangles', cat: 'Bangles', weight: '28.5g', purity: '22K', hallmark: 'HUID', status: 'Active' },
+  { name: 'Solid Gold Rope Chain', cat: 'Chains', weight: '15.2g', purity: '22K', hallmark: 'BIS', status: 'Active' },
+];
+function renderProductTable() {
+  const tbody = document.getElementById('products-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = productData.map((p, i) => `
+    <tr>
+      <td><div style="width:40px;height:40px;background:var(--charcoal-light);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.6rem;color:var(--gold-dim)">IMG</div></td>
+      <td class="td-gold">${p.name}</td>
+      <td>${p.cat}</td>
+      <td>${p.weight}</td>
+      <td>${p.purity} Gold</td>
+      <td><span class="td-badge ${p.hallmark.toLowerCase()}">${p.hallmark}</span></td>
+      <td><span class="td-badge active">Active</span></td>
+      <td>
+        <button class="btn btn-outline" style="font-size:0.6rem;padding:0.3rem 0.6rem" onclick="editProduct(${i})">Edit</button>
+        <button style="font-size:0.6rem;padding:0.3rem 0.6rem;border:1px solid rgba(231,76,60,0.4);color:#e74c3c;background:none;cursor:pointer;font-family:var(--font-mono);letter-spacing:0.1em;margin-left:0.3rem" onclick="deleteProduct(${i})">Del</button>
+      </td>
+    </tr>
+  `).join('');
+}
+renderProductTable();
+
+function addProductToTable() {
+  const name = document.getElementById('ap-name')?.value;
+  if (!name) { alert('Please enter a product name'); return; }
+  const weight = document.getElementById('ap-weight')?.value;
+  const cat = document.getElementById('ap-category')?.value;
+  const purity = document.getElementById('ap-purity')?.value;
+  const hallmark = document.getElementById('ap-hallmark')?.value;
+  productData.push({ name, cat, weight: weight + 'g', purity: purity.replace(' Gold',''), hallmark, status: 'Active' });
+  renderProductTable();
+  document.getElementById('ap-name').value = '';
+  document.getElementById('ap-weight').value = '';
+  showToast('✦ Product "' + name + '" added to catalog!');
+}
+function editProduct(i) { showToast('Edit mode for: ' + productData[i].name + ' (UI can be extended)'); }
+function deleteProduct(i) {
+  if (confirm('Remove "' + productData[i].name + '" from catalog?')) {
+    productData.splice(i, 1);
+    renderProductTable();
+    showToast('Product removed.', 'error');
+  }
+}
+function handleProductImageUpload(input) {
+  if (input.files && input.files[0]) {
+    const ua = document.getElementById('upload-area');
+    if (ua) ua.style.borderColor = 'var(--gold)';
+    showToast('✦ Image "' + input.files[0].name + '" ready for upload.');
+  }
+}
+function handlePosterUpload(input) {
+  if (input.files && input.files[0]) {
+    showToast('✦ Poster "' + input.files[0].name + '" uploaded successfully!');
+  }
+}
+
+// ─── OFFER SAVE ───
+function saveOffer() {
+  const name = document.getElementById('off-name')?.value;
+  if (!name) { alert('Enter offer name'); return; }
+  showToast('✦ Offer "' + name + '" scheduled successfully!');
+}
+
+// ─── RATE UPDATE ───
+function updateRate(karat) {
+  const val = parseFloat(document.getElementById('input-rate-' + karat)?.value);
+  if (!val || val <= 0) { showToast('Enter a valid rate', 'error'); return; }
+  document.getElementById('display-rate-' + karat).textContent = '₹' + val.toFixed(2);
+  showToast('✦ ' + karat + 'K Gold rate updated to ₹' + val.toFixed(2) + '/g');
+}
+function updateWastage() {
+  const val = parseFloat(document.getElementById('input-wastage')?.value);
+  if (!val || val <= 0) { showToast('Enter valid wastage', 'error'); return; }
+  showToast('✦ MGS Wastage updated to ' + val.toFixed(2) + '%');
+}
+
+// ─── EXPORT CSV ───
+function exportLeadsCSV() {
+  const rows = [['#','Name','Phone','Interest','Source','Date','Status'],
+    ['001','Kavitha R.','+91 98765 00001','Bridal Necklace Set','Hero Banner','Apr 19','New'],
+    ['002','Suresh M.','+91 98765 00002','22k Gold Chain','Product Card','Apr 18','Followed Up'],
+    ['003','Lakshmi D.','+91 98765 00003','Custom Mangalsutra','Bespoke Form','Apr 17','Converted'],
+    ['004','Ramesh P.','+91 98765 00004','Diwali Offer','Offers Page','Apr 16','Pending'],
+  ];
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mgs_leads_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+  showToast('✦ Leads exported as CSV file!');
+}
+
+// ─── TOAST ───
+function showToast(message, type = 'success') {
+  const existing = document.querySelector('.mgs-toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = 'mgs-toast';
+  toast.style.cssText = `position:fixed;bottom:2rem;right:2rem;background:rgba(26,26,26,0.95);border:1px solid ${type==='success'?'var(--gold)':'#e74c3c'};color:${type==='success'?'var(--gold-bright)':'#e74c3c'};padding:1rem 1.5rem;font-family:var(--font-mono);font-size:0.78rem;letter-spacing:0.1em;z-index:9999;backdrop-filter:blur(10px);box-shadow:0 10px 40px rgba(0,0,0,0.5);max-width:350px`;
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.opacity='0'; toast.style.transition='opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+</script>
+</body>
+</html>
